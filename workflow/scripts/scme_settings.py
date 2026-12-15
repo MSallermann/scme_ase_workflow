@@ -49,6 +49,26 @@ def json_value(value):
         return [json_value(item) for item in value]
     if hasattr(type(value), "__members__"):
         return value.name
+    # TensorField bindings do not expose the NumPy buffer protocol in every
+    # pyscme/libewald build.  Convert them through their indexed interface so
+    # metadata remains portable across those builds as well.
+    tensor_name = type(value).__name__
+    if tensor_name.startswith("TensorField"):
+        shape = getattr(value, "shape", None)
+        if callable(shape):
+            return [json_value(value[index]) for index in range(int(shape()[0]))]
+    if tensor_name.startswith("Tensor") and tensor_name[6:].isdigit():
+        dimensions = tuple(int(dimension) for dimension in tensor_name[6:])
+
+        def tensor_items(prefix, dimension):
+            if dimension == len(dimensions):
+                return float(value[prefix])
+            return [
+                tensor_items(prefix + [index], dimension + 1)
+                for index in range(dimensions[dimension])
+            ]
+
+        return tensor_items([], 0)
     if hasattr(value, "__array__") or hasattr(value, "__buffer__"):
         return json_value(np.asarray(value).tolist())
     if isinstance(value, float) and not math.isfinite(value):
