@@ -64,8 +64,6 @@ def main(properties_file, metadata_file, summary_file, plot_file, block_size):
 
 
 if __name__ == "__main__":
-    from snakemake.script import snakemake
-
     main(
         snakemake.input.properties,
         snakemake.input.metadata,

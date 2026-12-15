@@ -223,8 +223,6 @@ def main(
 if __name__ == "__main__":
     import sys
 
-    from snakemake.script import snakemake
-
     sys.path.insert(0, str(Path(snakemake.input.helper).parent))
     sys.path.insert(0, str(Path(snakemake.input.parameter_helper).parent))
     from scme_settings import snapshot

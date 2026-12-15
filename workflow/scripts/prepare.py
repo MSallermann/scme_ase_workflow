@@ -47,8 +47,6 @@ def main(input_xyz, output_state, output_settings, settings):
 
 if __name__ == "__main__":
     import sys
-    from snakemake.script import snakemake
-
     sys.path.insert(0, str(Path(snakemake.input.helper).parent))
     sys.path.insert(0, str(Path(snakemake.input.types).parent))
     main(

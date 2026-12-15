@@ -173,8 +173,6 @@ def main(waterbox, output_table, output_metadata, settings, threads, mode, snaps
 
 
 if __name__ == "__main__":
-    from snakemake.script import snakemake
-
     sys.path.insert(0, str(Path(snakemake.input.helper).parent))
     sys.path.insert(0, str(Path(snakemake.input.parameter_helper).parent))
     from scme_settings import snapshot

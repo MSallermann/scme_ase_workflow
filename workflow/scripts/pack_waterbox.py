@@ -41,8 +41,6 @@ def main(monomer, output_xyz, input_file, log_file, settings):
 
 
 if __name__ == "__main__":
-    from snakemake.script import snakemake
-
     main(
         snakemake.input.monomer,
         snakemake.output.xyz,

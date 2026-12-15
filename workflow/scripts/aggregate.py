@@ -41,8 +41,6 @@ def main(
 
 
 if __name__ == "__main__":
-    from snakemake.script import snakemake
-
     main(
         snakemake.input,
         snakemake.output[0],

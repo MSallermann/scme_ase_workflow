@@ -183,6 +183,43 @@ preparation/analysis stay local. Keep the controller running on a shared
 filesystem/environment. Killed jobs may leave it waiting: check `sacct`, stop
 and rerun. Interrupted stages restart, not resume.
 
+### LUMI
+
+Use **`profiles/lumi/config.yaml`** for CPU jobs on LUMI-C. LUMI requires a
+project account, so set it before starting Snakemake:
+
+```bash
+export SBATCH_ACCOUNT=project_<id>
+export SBATCH_PARTITION=small  # optional; this is the profile default
+snakemake --profile profiles/lumi --configfile config.density_555.yml --dry-run
+snakemake --profile profiles/lumi --configfile config.density_555.yml
+```
+
+The profile defaults to the `small` partition, which allows the one-node,
+thread-parallel jobs used here to request only `threads` CPUs. Its defaults are
+4 GB and 1440 minutes per job; change them with `--default-resources`, for
+example:
+
+```bash
+snakemake --profile profiles/lumi \
+  --default-resources mem_mb=16000 runtime=2880
+```
+
+The `standard` partition reserves a complete 128-core LUMI-C node even when a
+job uses fewer threads, so select it only when that allocation is intentional
+by exporting `SBATCH_PARTITION=standard`:
+
+```bash
+export SBATCH_PARTITION=standard
+snakemake --profile profiles/lumi \
+  --default-resources mem_mb=64000 runtime=2880
+```
+
+The profile exports `OMP_NUM_THREADS` to match Snakemake's `threads` value and
+keeps preparation and analysis as local rules. Run the controller from the
+shared project filesystem with the same micromamba environment available to
+the submitted jobs.
+
 ## Results and caveats
 
 Read `results/summary.csv` for production means/errors and

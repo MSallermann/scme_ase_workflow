@@ -1,5 +1,3 @@
-from snakemake.script import snakemake
-
 from enum import Enum
 
 from ase import Atoms
