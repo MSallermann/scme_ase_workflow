@@ -1,0 +1,163 @@
+# Full SCME/f NPT density scan for a 555-water periodic box.
+#
+# Use this configuration explicitly:
+#   snakemake --configfile config.density_555.yml --cores 1
+#
+# The production stage is 1 ns at each temperature.  The equilibration stage
+# remains configurable separately; the default below is 100 ps.  The samples
+# file contains one run for every temperature from 200 K through 350 K in 5 K
+# increments.
+samples_file: samples.density_555.json
+results_folder: results/density_555
+
+# SCME/f means flexible water with the DMS/QMS surfaces enabled.  NPT is used
+# because the density is obtained from the sampled cell volume.
+model: flexible
+ensemble: NPT
+pressure_bar: 1.0
+temperature_K: 275.0
+timestep_fs: 0.5
+equilibration_ps: 100.0
+production_ps: 1000.0
+thermostat_time_fs: 100.0
+barostat_time_fs: 1000.0
+compressibility_per_bar: 4.6e-5
+
+# Keep enough samples for density analysis without writing every integration
+# step.  These are intervals in MD steps; block_size is in logged samples.
+sample_interval: 100
+trajectory_interval: 1000
+block_size: 1000
+threads: 1
+seed: 12345
+box_scale: 1.0
+
+scme_parameters_file: scme_parameters.toml
+
+# Full higher-multipole PME at the settings used by the recent benchmark:
+# 6 A provisional real-space cutoff, alpha=0.3 1/Bohr, reciprocal cutoff=2.5
+# 1/Bohr, and fourth-order B-spline interpolation.
+# and a 32^3 mesh.  With pme_higher_multipoles enabled, rc supplies the same
+# real-space cutoff to every rank pair, as required by the packed PME path.
+scme_parameters:
+  electrostatic:
+    backend: particle_mesh
+    pme_higher_multipoles: true
+    rc: 11.338356755021569
+    scf_convcrit: 1.0e-11
+    ewald_alpha: 0.3
+    ewald_reciprocal_cutoff: 2.5
+    pme_grid: [32, 32, 32]
+    pme_interpolation_order: 4
+    external_permittivity: inf
+
+# Packmol input for the 555-water box.  The edge length is the approximately
+# 1 g/cm^3 volume used by the existing water555 definition.
+water_boxes:
+  water555:
+    monomer_xyz: resources/water.xyz
+    n_molecules: 555
+    box_lengths: [25.510880400, 25.510880400, 25.510880400]
+    tolerance_A: 2.0
+    seed: 12345
+
+# Post-equilibration settings calibration.  It compares complete PME settings
+# against the current 32^3/2.5/6 A full-PME baseline and records the fastest
+# candidate within the stated energy and force tolerances.  This is enabled in
+# the configuration, but is not run merely by creating these files.
+calibration:
+  enabled: true
+  real_space_cutoff_parameter: rc
+  real_space_cutoffs_bohr: [7.558904503, 9.448630629, 11.338356755, 14.173, 17.007535133]
+  pme_settings:
+    - label: pme_mesh24_rcip1p5
+      backend: particle_mesh
+      pme_higher_multipoles: true
+      ewald_alpha: 0.3
+      ewald_reciprocal_cutoff: 1.5
+      pme_grid: [24, 24, 24]
+      pme_interpolation_order: 8
+    - label: pme_mesh32_rcip2
+      backend: particle_mesh
+      pme_higher_multipoles: true
+      ewald_alpha: 0.3
+      ewald_reciprocal_cutoff: 2.0
+      pme_grid: [32, 32, 32]
+      pme_interpolation_order: 8
+    - label: pme_mesh32_rcip2p5
+      backend: particle_mesh
+      pme_higher_multipoles: true
+      ewald_alpha: 0.3
+      ewald_reciprocal_cutoff: 2.5
+      pme_grid: [32, 32, 32]
+      pme_interpolation_order: 8
+    - label: pme_mesh32_rcip2p5_spline4
+      backend: particle_mesh
+      pme_higher_multipoles: true
+      ewald_alpha: 0.3
+      ewald_reciprocal_cutoff: 2.5
+      pme_grid: [32, 32, 32]
+      pme_interpolation_order: 4
+    - label: pme_mesh48_rcip3
+      backend: particle_mesh
+      pme_higher_multipoles: true
+      ewald_alpha: 0.3
+      ewald_reciprocal_cutoff: 3.0
+      pme_grid: [48, 48, 48]
+      pme_interpolation_order: 8
+  energy_tolerance_meV_per_water: 0.1
+  force_tolerance_meV_A_per_water: 0.5
+  timing_repeats: 3
+
+# Absolute accuracy scan against a much tighter full-PME reference.  This is
+# separate from the post-equilibration recommendation above and can be run on
+# the packed box before starting the temperature sweep.
+pme_scan:
+  model: flexible
+  real_space_cutoff_parameter: rc
+  real_space_cutoffs_bohr: [7.558904503, 9.448630629, 11.338356755, 14.173, 17.007535133]
+  pme_settings:
+    - label: pme_mesh24_rcip1p5
+      backend: particle_mesh
+      pme_higher_multipoles: true
+      ewald_alpha: 0.3
+      ewald_reciprocal_cutoff: 1.5
+      pme_grid: [24, 24, 24]
+      pme_interpolation_order: 8
+    - label: pme_mesh32_rcip2
+      backend: particle_mesh
+      pme_higher_multipoles: true
+      ewald_alpha: 0.3
+      ewald_reciprocal_cutoff: 2.0
+      pme_grid: [32, 32, 32]
+      pme_interpolation_order: 8
+    - label: pme_mesh32_rcip2p5
+      backend: particle_mesh
+      pme_higher_multipoles: true
+      ewald_alpha: 0.3
+      ewald_reciprocal_cutoff: 2.5
+      pme_grid: [32, 32, 32]
+      pme_interpolation_order: 8
+    - label: pme_mesh32_rcip2p5_spline4
+      backend: particle_mesh
+      pme_higher_multipoles: true
+      ewald_alpha: 0.3
+      ewald_reciprocal_cutoff: 2.5
+      pme_grid: [32, 32, 32]
+      pme_interpolation_order: 4
+    - label: pme_mesh48_rcip3
+      backend: particle_mesh
+      pme_higher_multipoles: true
+      ewald_alpha: 0.3
+      ewald_reciprocal_cutoff: 3.0
+      pme_grid: [48, 48, 48]
+      pme_interpolation_order: 8
+  reference:
+    backend: particle_mesh
+    pme_higher_multipoles: true
+    ewald_alpha: 0.3
+    ewald_reciprocal_cutoff: 4.0
+    pme_grid: [64, 64, 64]
+    pme_interpolation_order: 8
+    scf_convcrit: 1.0e-11
+    rc: 75.58904503347713

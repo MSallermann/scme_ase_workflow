@@ -1,0 +1,37 @@
+{
+  "scme_f_200K": {
+    "input_xyz": "results/density_smoke/waterboxes/water32/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 200.0,
+    "seed": 12345
+  },
+  "scme_f_250K": {
+    "input_xyz": "results/density_smoke/waterboxes/water32/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 250.0,
+    "seed": 12345
+  },
+  "scme_f_300K": {
+    "input_xyz": "results/density_smoke/waterboxes/water32/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 300.0,
+    "seed": 12345
+  },
+  "scme_f_350K": {
+    "input_xyz": "results/density_smoke/waterboxes/water32/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 350.0,
+    "seed": 12345
+  },
+  "scme_f_400K": {
+    "input_xyz": "results/density_smoke/waterboxes/water32/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 400.0,
+    "seed": 12345
+  }
+}

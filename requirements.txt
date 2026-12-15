@@ -1,0 +1,8 @@
+ase>=3.25
+numpy
+polars
+matplotlib
+snakemake>=8.6
+snakemake-executor-plugin-cluster-generic
+ase-extras @ git+https://github.com/amro-tools/ase_extras.git@04ef7dc8f171de6881f24aa99ce44731491f1958
+# Install pyscme separately from your built scmecpp checkout.

@@ -1,0 +1,39 @@
+# SCME atomic units: Bohr, Hartree, and the corresponding derived units.
+# model/ensemble and MD controls live in config.yml or samples.json.
+
+[potential]
+# Optional overrides: dms, qms, verlet_skin_depth, reference multipoles,
+# reference polarizabilities, and prescribed external fields.
+# DMS/QMS default to true for flexible (SCME/f), false for rigid.
+
+[dispersion]
+td = 3.9978279903677074
+rc = 15.117809006695426
+C6_OO = 46.443
+C8_OO = 1141.7
+C10_OO = 33441.0
+
+[repulsion]
+Ar_OO = 299.49338092158087
+Br_OO = -0.5515
+Cr_OO = -1.8359803320512469
+r_Br = 1.8897261258369282
+rc = 14.172945943776963
+
+[electrostatic]
+scf_convcrit = 1e-08
+NC = [1, 1, 1]
+te = 2.0872025059868875
+max_iter_scf = 500
+rc = 17.007535132532354
+scf_policy = "strict"
+backend = "cutoff" # "particle_mesh" selects PME
+ewald_alpha = 0.3
+ewald_reciprocal_cutoff = 2.5
+pme_grid = [32, 32, 32]
+external_permittivity = inf # tin foil
+# With a current pyscme build:
+# pme_higher_multipoles = true
+# pme_interpolation_order = 8
+# rc_rank_scale = 1.0
+# rc_dip_quad = 0.0 # zero inherits rc/rank scaling; other rank pairs analogous

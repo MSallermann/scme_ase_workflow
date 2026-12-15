@@ -1,0 +1,219 @@
+{
+  "scme_f_200K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 200.0,
+    "seed": 12345
+  },
+  "scme_f_205K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 205.0,
+    "seed": 12345
+  },
+  "scme_f_210K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 210.0,
+    "seed": 12345
+  },
+  "scme_f_215K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 215.0,
+    "seed": 12345
+  },
+  "scme_f_220K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 220.0,
+    "seed": 12345
+  },
+  "scme_f_225K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 225.0,
+    "seed": 12345
+  },
+  "scme_f_230K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 230.0,
+    "seed": 12345
+  },
+  "scme_f_235K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 235.0,
+    "seed": 12345
+  },
+  "scme_f_240K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 240.0,
+    "seed": 12345
+  },
+  "scme_f_245K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 245.0,
+    "seed": 12345
+  },
+  "scme_f_250K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 250.0,
+    "seed": 12345
+  },
+  "scme_f_255K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 255.0,
+    "seed": 12345
+  },
+  "scme_f_260K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 260.0,
+    "seed": 12345
+  },
+  "scme_f_265K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 265.0,
+    "seed": 12345
+  },
+  "scme_f_270K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 270.0,
+    "seed": 12345
+  },
+  "scme_f_275K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 275.0,
+    "seed": 12345
+  },
+  "scme_f_280K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 280.0,
+    "seed": 12345
+  },
+  "scme_f_285K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 285.0,
+    "seed": 12345
+  },
+  "scme_f_290K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 290.0,
+    "seed": 12345
+  },
+  "scme_f_295K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 295.0,
+    "seed": 12345
+  },
+  "scme_f_300K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 300.0,
+    "seed": 12345
+  },
+  "scme_f_305K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 305.0,
+    "seed": 12345
+  },
+  "scme_f_310K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 310.0,
+    "seed": 12345
+  },
+  "scme_f_315K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 315.0,
+    "seed": 12345
+  },
+  "scme_f_320K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 320.0,
+    "seed": 12345
+  },
+  "scme_f_325K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 325.0,
+    "seed": 12345
+  },
+  "scme_f_330K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 330.0,
+    "seed": 12345
+  },
+  "scme_f_335K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 335.0,
+    "seed": 12345
+  },
+  "scme_f_340K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 340.0,
+    "seed": 12345
+  },
+  "scme_f_345K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 345.0,
+    "seed": 12345
+  },
+  "scme_f_350K": {
+    "input_xyz": "results/density_555/waterboxes/water555/water.xyz",
+    "model": "flexible",
+    "ensemble": "NPT",
+    "temperature_K": 350.0,
+    "seed": 12345
+  }
+}

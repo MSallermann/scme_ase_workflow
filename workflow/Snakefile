@@ -1,34 +1,286 @@
-rule aggregate_json:
+import copy
+import json
+import sys
+from pathlib import Path
+from dataclasses import dataclass, asdict, field
+
+sys.path.insert(0, str(Path(workflow.source_path("scripts/simulation_types.py")).parent))
+from simulation_types import Model, Ensemble
+
+configfile: "config.yml"
+
+
+@dataclass
+class MyConfig:
+    samples_file: str
+    results_folder: str = "results"
+    model: Model = Model.FLEXIBLE
+    ensemble: Ensemble = Ensemble.NPT
+    temperature_K: float = 298.15
+    pressure_bar: float = 1.0
+    timestep_fs: float = 0.5
+    equilibration_ps: float = 100.0
+    production_ps: float = 1000.0
+    thermostat_time_fs: float = 100.0
+    barostat_time_fs: float = 1000.0
+    compressibility_per_bar: float = 4.6e-5
+    sample_interval: int = 100
+    trajectory_interval: int = 1000
+    block_size: int = 1000
+    threads: int = 1
+    seed: int = 12345
+    box_scale: float = 1.0
+    scme_parameters_file: str = "scme_parameters.toml"
+    scme_parameters: dict = field(default_factory=dict)
+    water_boxes: dict = field(default_factory=dict)
+    pme_scan: dict = field(default_factory=dict)
+    calibration: dict = field(default_factory=dict)
+
+    def __post_init__(self):
+        self.model = Model(self.model)
+        self.ensemble = Ensemble(self.ensemble)
+
+
+@dataclass
+class Sample:
+    input_xyz: str
+    model: Model | None = None
+    ensemble: Ensemble | None = None
+    temperature_K: float | None = None
+    pressure_bar: float | None = None
+    seed: int | None = None
+    box_lengths: list[float] | None = None
+    box_scale: float | None = None
+    scme_parameters_file: str | None = None
+    scme_parameters: dict | None = None
+
+    def __post_init__(self):
+        if self.model is not None:
+            self.model = Model(self.model)
+        if self.ensemble is not None:
+            self.ensemble = Ensemble(self.ensemble)
+
+
+myconfig = MyConfig(**config)
+with open(myconfig.samples_file) as f:
+    SAMPLES = {key: Sample(**value) for key, value in json.load(f).items()}
+
+
+def get_settings(wc):
+    settings = asdict(myconfig)
+    settings.pop("water_boxes")
+    settings.update({k: v for k, v in asdict(SAMPLES[wc.sample]).items() if v is not None})
+    # Merge global/sample overrides section by section, keeping the TOML as base.
+    settings["scme_parameters"] = asdict(myconfig)["scme_parameters"]
+    for section, values in (SAMPLES[wc.sample].scme_parameters or {}).items():
+        settings["scme_parameters"].setdefault(section, {}).update(values)
+    settings["packing"] = next((value for name, value in myconfig.water_boxes.items()
+        if settings["input_xyz"] == f"{myconfig.results_folder}/waterboxes/{name}/water.xyz"), None)
+    settings["sample"] = wc.sample
+    # Keep Snakemake params and JSON independent of custom Python objects.
+    settings["model"] = settings["model"].value
+    settings["ensemble"] = settings["ensemble"].value
+    return settings
+
+
+def get_pme_scan_settings(wc=None):
+    """Return serializable settings shared by the PME accuracy rules."""
+    parameters = copy.deepcopy(myconfig.scme_parameters)
+    scan = copy.deepcopy(myconfig.pme_scan)
+    for section, values in scan.get("scme_parameters", {}).items():
+        parameters.setdefault(section, {}).update(values)
+    model = scan.get("model", myconfig.model.value)
+    if isinstance(model, Model):
+        model = model.value
+    return {
+        "model": model,
+        "scme_parameters_file": myconfig.scme_parameters_file,
+        "scme_parameters": parameters,
+        "pme_scan": scan,
+    }
+
+
+ROOT = myconfig.results_folder
+PREPARED = ROOT + "/prepared/{sample}"
+RUN = ROOT + "/{stage}/{sample}"
+CALIBRATION = ROOT + "/equilibration/{sample}/settings_calibration.csv"
+CALIBRATION_RECOMMENDATION = (
+    ROOT + "/equilibration/{sample}/settings_recommendation.json"
+)
+
+# Calibration is deliberately opt-in because it performs several complete force
+# evaluations after equilibration. Explicit calibration targets remain available
+# even when the aggregate workflow target does not request them.
+CALIBRATION_TARGETS = (
+    expand(CALIBRATION, sample=SAMPLES)
+    + expand(CALIBRATION_RECOMMENDATION, sample=SAMPLES)
+    if myconfig.calibration.get("enabled", False)
+    else []
+)
+
+wildcard_constraints:
+    stage="equilibration|production",
+    sample="[A-Za-z0-9_.-]+"
+
+
+rule all:
     input:
-        ["file1.json", "file2.json"],
+        ROOT + "/summary.csv",
+        expand(ROOT + "/analysis/{sample}/diagnostics.png", sample=SAMPLES),
+        CALIBRATION_TARGETS,
+
+
+rule prepare:
+    input:
+        expand(PREPARED + "/state.traj", sample=SAMPLES),
+        expand(PREPARED + "/settings.json", sample=SAMPLES),
+
+
+rule simulate:
+    input:
+        expand(ROOT + "/production/{sample}/state.traj", sample=SAMPLES),
+
+
+rule pack_waterbox:
+    localrule: True
+    input:
+        monomer=lambda wc: myconfig.water_boxes[wc.box]["monomer_xyz"],
     output:
-        "result.csv",
+        xyz=ROOT + "/waterboxes/{box}/water.xyz",
+        packmol_input=ROOT + "/waterboxes/{box}/packmol.inp",
+    log:
+        ROOT + "/waterboxes/{box}/packmol.log",
     params:
-        add_columns=dict(column_name=[1, 2]),
-        ignore_columns=["column_name2", "column_name3"],
+        settings=lambda wc: myconfig.water_boxes[wc.box],
     script:
-        workflow.source_path("scripts/aggregate.py")
+        workflow.source_path("scripts/pack_waterbox.py")
+
+
+rule pme_accuracy:
+    input:
+        waterbox=ROOT + "/waterboxes/{box}/water.xyz",
+        parameters=lambda wc: get_pme_scan_settings()["scme_parameters_file"],
+        helper=workflow.source_path("scripts/water_md.py"),
+        parameter_helper=workflow.source_path("scripts/scme_settings.py"),
+    output:
+        table=ROOT + "/pme_accuracy/{box}/accuracy.csv",
+        metadata=ROOT + "/pme_accuracy/{box}/settings.json",
+    log:
+        ROOT + "/pme_accuracy/{box}/accuracy.log",
+    threads: myconfig.threads
+    resources:
+        cpus_per_task=myconfig.threads,
+    params:
+        settings=get_pme_scan_settings,
+        mode="accuracy",
+    script:
+        workflow.source_path("scripts/compare_pme.py")
+
+
+rule pme_scan:
+    input:
+        waterbox=ROOT + "/waterboxes/{box}/water.xyz",
+        parameters=lambda wc: get_pme_scan_settings()["scme_parameters_file"],
+        helper=workflow.source_path("scripts/water_md.py"),
+        parameter_helper=workflow.source_path("scripts/scme_settings.py"),
+    output:
+        table=ROOT + "/pme_scan/{box}/convergence.csv",
+        metadata=ROOT + "/pme_scan/{box}/settings.json",
+    log:
+        ROOT + "/pme_scan/{box}/scan.log",
+    threads: myconfig.threads
+    resources:
+        cpus_per_task=myconfig.threads,
+    params:
+        settings=get_pme_scan_settings,
+        mode="scan",
+    script:
+        workflow.source_path("scripts/compare_pme.py")
+
+
+rule prepare_sample:
+    localrule: True
+    input:
+        xyz=lambda wc: SAMPLES[wc.sample].input_xyz,
+        parameters=lambda wc: get_settings(wc)["scme_parameters_file"],
+        helper=workflow.source_path("scripts/water_md.py"),
+        types=workflow.source_path("scripts/simulation_types.py"),
+        parameter_helper=workflow.source_path("scripts/scme_settings.py"),
+    output:
+        state=PREPARED + "/state.traj",
+        settings=PREPARED + "/settings.json",
+    params:
+        settings=get_settings,
+    script:
+        workflow.source_path("scripts/prepare.py")
 
 
 rule run_scme:
     input:
-        xyz_file="",
+        helper=workflow.source_path("scripts/water_md.py"),
+        types=workflow.source_path("scripts/simulation_types.py"),
+        parameter_helper=workflow.source_path("scripts/scme_settings.py"),
+        state=lambda wc: (
+            PREPARED.format(sample=wc.sample) if wc.stage == "equilibration"
+            else ROOT + "/equilibration/" + wc.sample
+        ) + "/state.traj",
+        settings=PREPARED + "/settings.json",
     output:
-        xyz_file="",
-        initial_data="",
-        final_data="",
+        state=RUN + "/state.traj",
+        trajectory=RUN + "/trajectory.traj",
+        properties=RUN + "/properties.csv",
+        metadata=RUN + "/metadata.json",
+        settings=RUN + "/settings.json",
+        initial_state=RUN + "/initial_state.traj",
+    log:
+        RUN + "/md.log",
+    threads: myconfig.threads
     resources:
-        cpus_per_task=1
+        cpus_per_task=myconfig.threads,
     params:
-        ase_params=dict(
-            method="VelocityVerlet",
-            n_iter=lambda wc: INPUT_DICT[wc.sample].n_iter,
-            fmax=0.01,
-            timestep=lambda wc: INPUT_DICT[wc.sample].dt,
-            temperature=300,
-            pbc=[False, False, False],
-            logfile="",
-        ),
-        scme_params=dict(dms=True, qms=True),
+        stage="{stage}",
     script:
         workflow.source_path("scripts/run_scme.py")
+
+
+rule recommend_equilibration_settings:
+    "Benchmark cheaper electrostatic settings against the equilibrated baseline."
+    input:
+        state=ROOT + "/equilibration/{sample}/state.traj",
+        settings=ROOT + "/equilibration/{sample}/settings.json",
+        helper=workflow.source_path("scripts/water_md.py"),
+        parameter_helper=workflow.source_path("scripts/scme_settings.py"),
+    output:
+        table=CALIBRATION,
+        recommendation=CALIBRATION_RECOMMENDATION,
+    log:
+        ROOT + "/equilibration/{sample}/settings_calibration.log",
+    threads: myconfig.threads
+    resources:
+        cpus_per_task=myconfig.threads,
+    script:
+        workflow.source_path("scripts/recommend_settings.py")
+
+
+rule analyse:
+    localrule: True
+    input:
+        properties=ROOT + "/production/{sample}/properties.csv",
+        metadata=ROOT + "/production/{sample}/metadata.json",
+    output:
+        summary=ROOT + "/analysis/{sample}/summary.json",
+        plot=ROOT + "/analysis/{sample}/diagnostics.png",
+    params:
+        block_size=myconfig.block_size,
+    script:
+        workflow.source_path("scripts/analyse.py")
+
+
+rule aggregate:
+    localrule: True
+    input:
+        expand(ROOT + "/analysis/{sample}/summary.json", sample=SAMPLES),
+    output:
+        ROOT + "/summary.csv",
+    script:
+        workflow.source_path("scripts/aggregate.py")

@@ -1,0 +1,44 @@
+# Very short SCME/f NPT output-format preview, not equilibrated density data.
+samples_file: samples.density_smoke.json
+results_folder: results/density_smoke
+model: flexible
+ensemble: NPT
+pressure_bar: 1.0
+timestep_fs: 0.5
+equilibration_ps: 0.01
+production_ps: 0.01
+sample_interval: 1
+trajectory_interval: 1
+block_size: 5
+threads: 1
+scme_parameters_file: scme_parameters.toml
+water_boxes:
+  water32:
+    monomer_xyz: resources/water.xyz
+    n_molecules: 32
+    box_lengths:
+    - 9.854
+    - 9.854
+    - 9.854
+    tolerance_A: 2.0
+    seed: 12345
+# Exercise the post-equilibration recommendation path without making the smoke
+# run a long benchmark. Each PME entry is combined with both cutoffs below.
+calibration:
+  enabled: true
+  real_space_cutoff_parameter: rc
+  real_space_cutoffs_bohr: [11.338356755, 17.007535133]
+  pme_settings:
+    - label: smoke_mesh16_rcip1
+      backend: particle_mesh
+      ewald_alpha: 0.3
+      ewald_reciprocal_cutoff: 1.0
+      pme_grid: [16, 16, 16]
+    - label: smoke_mesh24_rcip1p5
+      backend: particle_mesh
+      ewald_alpha: 0.3
+      ewald_reciprocal_cutoff: 1.5
+      pme_grid: [24, 24, 24]
+  energy_tolerance_meV_per_water: 0.1
+  force_tolerance_meV_A_per_water: 0.5
+  timing_repeats: 1

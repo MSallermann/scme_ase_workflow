@@ -1,0 +1,16 @@
+{
+  "rigid_298_NPT_seed12345": {
+    "input_xyz": "results/waterboxes/water216/water.xyz",
+    "model": "rigid",
+    "ensemble": "NPT",
+    "temperature_K": 298.15,
+    "seed": 12345
+  },
+  "flexible_298_NVT_seed12345": {
+    "input_xyz": "results/waterboxes/water216/water.xyz",
+    "model": "flexible",
+    "ensemble": "NVT",
+    "temperature_K": 298.15,
+    "seed": 12345
+  }
+}
