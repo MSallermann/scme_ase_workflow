@@ -58,7 +58,7 @@ scme_parameters: {}
 # used by Packmol. Generated XYZ files carry their periodic cell.
 water_boxes:
   water216:
-    # One-molecule O-H-H structure used as the Packmol template.
+    # One-molecule OHH structure used as the Packmol template.
     monomer_xyz: resources/water.xyz
     # Number of water molecules to place in the periodic box.
     n_molecules: 216
@@ -70,7 +70,7 @@ water_boxes:
     seed: 12345
   # This volume is scaled from water216 to keep approximately 1 g cm^-3.
   water555:
-    # One-molecule O-H-H structure used as the Packmol template.
+    # One-molecule OHH structure used as the Packmol template.
     monomer_xyz: resources/water.xyz
     # Number of water molecules to place in the periodic box.
     n_molecules: 555
@@ -80,87 +80,3 @@ water_boxes:
     tolerance_A: 2.0
     # Packmol random seed.
     seed: 12345
-
-# Optional single-frame PME convergence scan. It is independent of the MD
-# stages and compares candidate settings with a tighter reference. All real
-# space cutoffs are in Bohr; ewald_alpha and ewald_reciprocal_cutoff are in
-# inverse Bohr. Run, for example:
-#   snakemake --cores 1 results/pme_scan/water555/convergence.csv
-pme_scan:
-  # Model used while evaluating the scan. This can be changed without changing
-  # the model used by the normal samples.
-  model: flexible
-  # Name of the SCME real-space cutoff parameter to vary for every candidate.
-  # For the current dipole-only path this is rc_dip_dip.
-  real_space_cutoff_parameter: rc_dip_dip
-  # Values tested for the real-space cutoff, in Bohr.
-  real_space_cutoffs_bohr: [7.558904503, 11.338356755, 17.007535133, 22.676713510, 30.235618013]
-  # Each item is one reciprocal-space candidate. pme_grid is the integer mesh
-  # size in x/y/z; larger grids and reciprocal cutoffs are more accurate and
-  # usually more expensive. Add pme_interpolation_order when needed by the
-  # installed pyscme/libewald build.
-  pme_settings:
-    # alpha [1/Bohr], reciprocal cutoff [1/Bohr], and integer mesh dimensions.
-    - ewald_alpha: 0.3
-      ewald_reciprocal_cutoff: 1.0
-      pme_grid: [16, 16, 16]
-    - ewald_alpha: 0.3
-      ewald_reciprocal_cutoff: 1.5
-      pme_grid: [24, 24, 24]
-    - ewald_alpha: 0.3
-      ewald_reciprocal_cutoff: 2.0
-      pme_grid: [32, 32, 32]
-    - ewald_alpha: 0.3
-      ewald_reciprocal_cutoff: 3.0
-      pme_grid: [48, 48, 48]
-  # Reference used for the reported energy/force errors. Keep it tighter than
-  # every candidate so the measured error is dominated by the candidate.
-  reference:
-    # Tight alpha [1/Bohr], reciprocal cutoff [1/Bohr], and mesh dimensions.
-    ewald_alpha: 0.3
-    ewald_reciprocal_cutoff: 4.0
-    pme_grid: [64, 64, 64]
-    # Tight real-space cutoff [Bohr] used for the error reference.
-    rc_dip_dip: 75.589045033
-
-# Optional post-equilibration settings calibration. When enabled, one report is
-# added per sample to the default workflow target. The pass benchmarks the final
-# equilibrated state and never changes production inputs.
-calibration:
-  enabled: true
-  # Electrostatic real-space field to vary. "rc" is the normal SCME cutoff;
-  # use rc_dip_dip or another exposed rank-pair field when appropriate.
-  real_space_cutoff_parameter: rc
-  # Candidate cutoffs in Bohr. Include only settings that are safe to test on
-  # this system; each is evaluated with every pme_settings entry below.
-  real_space_cutoffs_bohr: [7.558904503, 11.338356755, 17.007535133]
-  # Reciprocal-space candidates. Each entry is combined with every real-space
-  # cutoff above. The backend entry makes these candidates explicitly PME;
-  # remove it when the baseline backend should be retained instead.
-  pme_settings:
-    - label: pme_mesh16_rcip1
-      backend: particle_mesh
-      ewald_alpha: 0.3
-      ewald_reciprocal_cutoff: 1.0
-      pme_grid: [16, 16, 16]
-    - label: pme_mesh24_rcip1p5
-      backend: particle_mesh
-      ewald_alpha: 0.3
-      ewald_reciprocal_cutoff: 1.5
-      pme_grid: [24, 24, 24]
-    - label: pme_mesh32_rcip2
-      backend: particle_mesh
-      ewald_alpha: 0.3
-      ewald_reciprocal_cutoff: 2.0
-      pme_grid: [32, 32, 32]
-    - label: pme_mesh48_rcip3
-      backend: particle_mesh
-      ewald_alpha: 0.3
-      ewald_reciprocal_cutoff: 3.0
-      pme_grid: [48, 48, 48]
-  # A candidate is acceptable when both errors relative to the current settings
-  # are below these limits. Energy is meV/water; force is meV/A/water.
-  energy_tolerance_meV_per_water: 0.1
-  force_tolerance_meV_A_per_water: 0.5
-  # Number of timed force evaluations per setting after one warm-up evaluation.
-  timing_repeats: 3

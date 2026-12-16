@@ -1,4 +1,3 @@
-import copy
 import json
 import sys
 from pathlib import Path
@@ -33,8 +32,6 @@ class MyConfig:
     scme_parameters_file: str = "scme_parameters.toml"
     scme_parameters: dict = field(default_factory=dict)
     water_boxes: dict = field(default_factory=dict)
-    pme_scan: dict = field(default_factory=dict)
-    calibration: dict = field(default_factory=dict)
 
     def __post_init__(self):
         self.model = Model(self.model)
@@ -82,42 +79,10 @@ def get_settings(wc):
     settings["ensemble"] = settings["ensemble"].value
     return settings
 
-
-def get_pme_scan_settings(wc=None):
-    """Return serializable settings shared by the PME accuracy rules."""
-    parameters = copy.deepcopy(myconfig.scme_parameters)
-    scan = copy.deepcopy(myconfig.pme_scan)
-    for section, values in scan.get("scme_parameters", {}).items():
-        parameters.setdefault(section, {}).update(values)
-    model = scan.get("model", myconfig.model.value)
-    if isinstance(model, Model):
-        model = model.value
-    return {
-        "model": model,
-        "scme_parameters_file": myconfig.scme_parameters_file,
-        "scme_parameters": parameters,
-        "pme_scan": scan,
-    }
-
-
 ROOT = myconfig.results_folder
 PREPARED = ROOT + "/prepared/{sample}"
 RUN = ROOT + "/{stage}/{sample}"
-CALIBRATION = ROOT + "/equilibration/{sample}/settings_calibration.csv"
-CALIBRATION_RECOMMENDATION = (
-    ROOT + "/equilibration/{sample}/settings_recommendation.json"
-)
 THREAD_BENCHMARK = ROOT + "/thread_benchmark/{sample}.txt"
-
-# Calibration is deliberately opt-in because it performs several complete force
-# evaluations after equilibration. Explicit calibration targets remain available
-# even when the aggregate workflow target does not request them.
-CALIBRATION_TARGETS = (
-    expand(CALIBRATION, sample=SAMPLES)
-    + expand(CALIBRATION_RECOMMENDATION, sample=SAMPLES)
-    if myconfig.calibration.get("enabled", False)
-    else []
-)
 wildcard_constraints:
     stage="equilibration|production",
     sample="[A-Za-z0-9_.-]+"
@@ -127,7 +92,6 @@ rule all:
     input:
         ROOT + "/summary.csv",
         expand(ROOT + "/analysis/{sample}/diagnostics.png", sample=SAMPLES),
-        CALIBRATION_TARGETS,
 
 
 rule prepare:
@@ -154,49 +118,6 @@ rule pack_waterbox:
         settings=lambda wc: myconfig.water_boxes[wc.box],
     script:
         workflow.source_path("scripts/pack_waterbox.py")
-
-
-rule pme_accuracy:
-    input:
-        waterbox=ROOT + "/waterboxes/{box}/water.xyz",
-        parameters=lambda wc: get_pme_scan_settings()["scme_parameters_file"],
-        helper=workflow.source_path("scripts/water_md.py"),
-        parameter_helper=workflow.source_path("scripts/scme_settings.py"),
-    output:
-        table=ROOT + "/pme_accuracy/{box}/accuracy.csv",
-        metadata=ROOT + "/pme_accuracy/{box}/settings.json",
-    log:
-        ROOT + "/pme_accuracy/{box}/accuracy.log",
-    threads: myconfig.threads
-    resources:
-        cpus_per_task=myconfig.threads,
-    params:
-        settings=get_pme_scan_settings,
-        mode="accuracy",
-    script:
-        workflow.source_path("scripts/compare_pme.py")
-
-
-rule pme_scan:
-    input:
-        waterbox=ROOT + "/waterboxes/{box}/water.xyz",
-        parameters=lambda wc: get_pme_scan_settings()["scme_parameters_file"],
-        helper=workflow.source_path("scripts/water_md.py"),
-        parameter_helper=workflow.source_path("scripts/scme_settings.py"),
-    output:
-        table=ROOT + "/pme_scan/{box}/convergence.csv",
-        metadata=ROOT + "/pme_scan/{box}/settings.json",
-    log:
-        ROOT + "/pme_scan/{box}/scan.log",
-    threads: myconfig.threads
-    resources:
-        cpus_per_task=myconfig.threads,
-    params:
-        settings=get_pme_scan_settings,
-        mode="scan",
-    script:
-        workflow.source_path("scripts/compare_pme.py")
-
 
 rule prepare_sample:
     localrule: True
@@ -242,26 +163,6 @@ rule run_scme:
         benchmark_report=THREAD_BENCHMARK,
     script:
         workflow.source_path("scripts/run_scme.py")
-
-
-rule recommend_equilibration_settings:
-    "Benchmark cheaper electrostatic settings against the equilibrated baseline."
-    input:
-        state=ROOT + "/equilibration/{sample}/state.traj",
-        settings=ROOT + "/equilibration/{sample}/settings.json",
-        helper=workflow.source_path("scripts/water_md.py"),
-        parameter_helper=workflow.source_path("scripts/scme_settings.py"),
-    output:
-        table=CALIBRATION,
-        recommendation=CALIBRATION_RECOMMENDATION,
-    log:
-        ROOT + "/equilibration/{sample}/settings_calibration.log",
-    threads: myconfig.threads
-    resources:
-        cpus_per_task=myconfig.threads,
-    script:
-        workflow.source_path("scripts/recommend_settings.py")
-
 
 rule analyse:
     localrule: True
