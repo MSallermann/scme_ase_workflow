@@ -110,7 +110,7 @@ def _write_table(path, rows):
 def main(
     input_state, settings_file, output_table, output_recommendation, threads, snapshot
 ):
-    from scme_settings import json_value
+    from scme_settings import json_dumps
 
     settings = json.loads(Path(settings_file).read_text())
     calibration = settings.get("calibration", {})
@@ -217,7 +217,7 @@ def main(
     _write_table(output_table, rows)
     path = Path(output_recommendation)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(json_value(recommendation), indent=2, allow_nan=False))
+    path.write_text(json_dumps(recommendation, indent=2))
 
 
 if __name__ == "__main__":

@@ -8,7 +8,6 @@ from ase.md.langevin import Langevin
 from ase.md.nose_hoover_chain import NoseHooverChainNVT
 from ase.md.velocitydistribution import MaxwellBoltzmannDistribution
 from ase.optimize import BFGS, FIRE2
-import json
 import numpy as np
 import time
 from ase.units import Bohr, Hartree
@@ -22,6 +21,7 @@ from pyfixi.constraints import FixBondLengths
 import pyscme
 from pyscme.parameters import parameter_H2O
 from pyscme.scme_calculator import SCMECalculator
+from scme_settings import json_dumps
 
 from pydantic import BaseModel, ConfigDict
 
@@ -73,7 +73,7 @@ def write_data_to_json(atoms, path: Path, additional_data=None):
         if additional_data is not None:
             res_dict.update(additional_data)
 
-        json.dump(res_dict, f, indent=4)
+        f.write(json_dumps(res_dict, indent=4))
 
 
 def constrain_water(atoms):

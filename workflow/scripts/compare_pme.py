@@ -60,9 +60,7 @@ def _error_row(label, candidate, reference, n_waters):
         "real_space_cutoff_bohr": candidate["real_space_cutoff_bohr"],
         "energy_eV": candidate["energy_eV"],
         "energy_electrostatic_eV": candidate["energy_electrostatic_eV"],
-        "energy_delta_meV_per_water": (
-            candidate["energy_eV"] - reference["energy_eV"]
-        )
+        "energy_delta_meV_per_water": (candidate["energy_eV"] - reference["energy_eV"])
         * 1000.0
         / n_waters,
         "energy_error_meV_per_water": abs(
@@ -92,7 +90,7 @@ def _write_table(path, rows):
 
 
 def main(waterbox, output_table, output_metadata, settings, threads, mode, snapshot):
-    from scme_settings import json_value, load_parameters
+    from scme_settings import json_dumps, load_parameters
 
     scan = settings["pme_scan"]
     model = settings["model"]
@@ -167,9 +165,7 @@ def main(waterbox, output_table, output_metadata, settings, threads, mode, snaps
         "scan_settings": scan,
     }
     Path(output_metadata).parent.mkdir(parents=True, exist_ok=True)
-    Path(output_metadata).write_text(
-        json.dumps(json_value(metadata), indent=2)
-    )
+    Path(output_metadata).write_text(json_dumps(metadata, indent=2))
 
 
 if __name__ == "__main__":

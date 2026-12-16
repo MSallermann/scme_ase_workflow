@@ -1,6 +1,5 @@
 """Resolve one sample into a reusable initial state and explicit settings."""
 
-import json
 from pathlib import Path
 
 import numpy as np
@@ -11,7 +10,7 @@ from ase.md.velocitydistribution import MaxwellBoltzmannDistribution, Stationary
 def main(input_xyz, output_state, output_settings, settings):
     from simulation_types import Model, Ensemble
     from water_md import constrain_water, scale_molecular_box
-    from scme_settings import load_parameters, json_value
+    from scme_settings import json_dumps, load_parameters
 
     settings["scme_parameters"], settings["scme_parameter_source"] = load_parameters(
         settings["scme_parameters_file"], settings.get("scme_parameters", {})
@@ -40,13 +39,12 @@ def main(input_xyz, output_state, output_settings, settings):
     Stationary(atoms)
     Path(output_state).parent.mkdir(parents=True, exist_ok=True)
     write(output_state, atoms)
-    Path(output_settings).write_text(
-        json.dumps(json_value(settings), indent=2, allow_nan=False)
-    )
+    Path(output_settings).write_text(json_dumps(settings, indent=2))
 
 
 if __name__ == "__main__":
     import sys
+
     sys.path.insert(0, str(Path(snakemake.input.helper).parent))
     sys.path.insert(0, str(Path(snakemake.input.types).parent))
     main(

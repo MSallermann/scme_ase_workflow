@@ -16,7 +16,7 @@ from ase_extras.property_writer import PropertyWriter
 
 def main(input_state, settings_file, outputs, logfile, stage, threads):
     from simulation_types import Model, Ensemble
-    from scme_settings import snapshot, json_value
+    from scme_settings import json_dumps, snapshot
     import ase
     from water_md import MolecularNPTBerendsen, density, make_calculator, pressure
 
@@ -76,9 +76,7 @@ def main(input_state, settings_file, outputs, logfile, stage, threads):
         software=dict(ase=ase.__version__, numpy=np.__version__),
     )
     # Save the resolved configuration before integrating, alongside a restart state.
-    Path(outputs["settings"]).write_text(
-        json.dumps(json_value(resolved), indent=2, allow_nan=False)
-    )
+    Path(outputs["settings"]).write_text(json_dumps(resolved, indent=2))
     write(outputs["initial_state"], atoms)
     writer = PropertyWriter(
         atoms=atoms,
@@ -121,15 +119,14 @@ def main(input_state, settings_file, outputs, logfile, stage, threads):
             final_density_g_cm3=density(atoms),
             final_pressure_bar=pressure(atoms, rigid),
         )
-        Path(outputs["metadata"]).write_text(
-            json.dumps(json_value(metadata), indent=2, allow_nan=False)
-        )
+        Path(outputs["metadata"]).write_text(json_dumps(metadata, indent=2))
     finally:
         dynamics.close()
 
 
 if __name__ == "__main__":
     import sys
+
     sys.path.insert(0, str(Path(snakemake.input.helper).parent))
     sys.path.insert(0, str(Path(snakemake.input.types).parent))
     main(
