@@ -11,7 +11,8 @@ snakemake --cores 4 --dry-run
 snakemake --cores 4 --rerun-incomplete
 ```
 
-This runs packing → preparation → equilibration → production → analysis.
+This runs packing → preparation → equilibration → thread benchmark → production
+→ analysis.
 Add the target `prepare` to stop before MD.
 
 ## Configure

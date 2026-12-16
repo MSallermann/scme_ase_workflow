@@ -1,0 +1,39 @@
+# Snakemake profile for CPU jobs on LUMI-C.
+#
+# Set the project before submitting:
+#   export SBATCH_ACCOUNT=project_<id>
+# The default partition is `small`, which permits sub-node allocations.  Set
+# SBATCH_PARTITION=standard only when a whole LUMI-C node is justified;
+# `standard` reserves and bills the complete 128-core node.
+executor: cluster-generic
+cluster-generic-submit-cmd: >-
+  mkdir -p logs/cluster/{rule} &&
+  sbatch --parsable
+  --account=$SBATCH_ACCOUNT
+  --partition=${{SBATCH_PARTITION:-small}}
+  --nodes=1 --ntasks=1 --cpus-per-task={threads}
+  --mem={resources.mem_mb}M
+  --time={resources.runtime}
+  --export=ALL,OMP_NUM_THREADS={threads}
+  --open-mode=append
+  --job-name=smk-{rule}-{wildcards}
+  --output=logs/cluster/{rule}/{wildcards}-%j.out
+  --error=logs/cluster/{rule}/{wildcards}-%j.err
+cluster-generic-cancel-cmd: scancel
+
+# LUMI's `small` partition is appropriate for the workflow's one-node,
+# thread-parallel SCME jobs. Runtime is in minutes, as accepted by sbatch.
+default-resources:
+  mem_mb: 4000
+  runtime: 1440
+
+jobs: 100
+local-cores: 1
+latency-wait: 120
+max-jobs-per-second: 10
+max-status-checks-per-second: 1
+restart-times: 0
+keep-going: true
+rerun-incomplete: true
+printshellcmds: true
+scheduler: greedy

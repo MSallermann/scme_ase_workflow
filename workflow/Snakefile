@@ -107,6 +107,7 @@ CALIBRATION = ROOT + "/equilibration/{sample}/settings_calibration.csv"
 CALIBRATION_RECOMMENDATION = (
     ROOT + "/equilibration/{sample}/settings_recommendation.json"
 )
+THREAD_BENCHMARK = ROOT + "/thread_benchmark/{sample}.txt"
 
 # Calibration is deliberately opt-in because it performs several complete force
 # evaluations after equilibration. Explicit calibration targets remain available
@@ -117,7 +118,6 @@ CALIBRATION_TARGETS = (
     if myconfig.calibration.get("enabled", False)
     else []
 )
-
 wildcard_constraints:
     stage="equilibration|production",
     sample="[A-Za-z0-9_.-]+"
@@ -239,6 +239,7 @@ rule run_scme:
         cpus_per_task=myconfig.threads,
     params:
         stage="{stage}",
+        benchmark_report=THREAD_BENCHMARK,
     script:
         workflow.source_path("scripts/run_scme.py")
 

@@ -33,8 +33,10 @@ compressibility_per_bar: 4.6e-5
 sample_interval: 100
 trajectory_interval: 1000
 block_size: 1000
-# OpenMP threads per simulation. Snakemake's --cores is the total CPU budget;
-# it is not multiplied into this value.
+# Maximum OpenMP threads allocated to one simulation. Production benchmarks
+# every count from 1 through this allocation before selecting the winner.
+# Snakemake's --cores is the total CPU budget; it is not multiplied into this
+# value.
 threads: 1
 # Seed for deterministic velocity initialization and any stochastic dynamics.
 # Samples should use distinct seeds when independent replicas are desired.

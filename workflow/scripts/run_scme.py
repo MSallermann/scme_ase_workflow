@@ -7,6 +7,7 @@ from time import perf_counter
 import numpy as np
 import pyscme
 from ase import units
+from ase.calculators.calculator import all_changes
 from ase.io import read, write, Trajectory
 from ase.md.langevin import Langevin
 from ase.md.nptberendsen import NPTBerendsen
@@ -14,7 +15,50 @@ from ase.md.verlet import VelocityVerlet
 from ase_extras.property_writer import PropertyWriter
 
 
-def main(input_state, settings_file, outputs, logfile, stage, threads):
+def _quick_thread_scan(atoms, settings, allocation_threads, make_calculator):
+    """Time one force evaluation per thread count and return the fastest one."""
+    if allocation_threads < 1:
+        raise ValueError("The thread allocation must be positive")
+
+    timings = []
+    for thread_count in range(1, allocation_threads + 1):
+        candidate = atoms.copy()
+        pyscme.set_num_threads(thread_count)
+        calculator = make_calculator(candidate, settings)
+        start = perf_counter()
+        calculator.calculate(
+            candidate,
+            properties=["energy", "forces"],
+            system_changes=all_changes,
+        )
+        timings.append((thread_count, perf_counter() - start))
+
+    selected_threads, _ = min(timings, key=lambda row: (row[1], row[0]))
+    return selected_threads, timings
+
+
+def _write_thread_scan(path, allocation_threads, selected_threads, timings):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lines = [
+        "SCME thread scan",
+        f"allocation_threads: {allocation_threads}",
+        "threads seconds_per_force",
+    ]
+    lines.extend(f"{threads:7d} {seconds:.9g}" for threads, seconds in timings)
+    lines.append(f"selected_threads: {selected_threads}")
+    path.write_text("\n".join(lines) + "\n")
+
+
+def main(
+    input_state,
+    settings_file,
+    outputs,
+    logfile,
+    stage,
+    allocation_threads,
+    benchmark_report,
+):
     from simulation_types import Model, Ensemble
     from scme_settings import json_dumps, snapshot
     import ase
@@ -25,7 +69,24 @@ def main(input_state, settings_file, outputs, logfile, stage, threads):
     ensemble = Ensemble(settings["ensemble"])
     atoms = read(input_state)
     rigid = model is Model.RIGID
-    pyscme.set_num_threads(threads)
+    selected_threads = allocation_threads
+    thread_scan = None
+    if stage == "production":
+        selected_threads, timings = _quick_thread_scan(
+            atoms, settings, allocation_threads, make_calculator
+        )
+        _write_thread_scan(
+            benchmark_report, allocation_threads, selected_threads, timings
+        )
+        thread_scan = {
+            "allocation_threads": allocation_threads,
+            "selected_threads": selected_threads,
+            "seconds_per_force": {
+                str(threads): seconds for threads, seconds in timings
+            },
+            "report": str(benchmark_report),
+        }
+    pyscme.set_num_threads(selected_threads)
     make_calculator(atoms, settings)
     Path(outputs["state"]).parent.mkdir(parents=True, exist_ok=True)
     dt = settings["timestep_fs"] * units.fs
@@ -64,7 +125,9 @@ def main(input_state, settings_file, outputs, logfile, stage, threads):
         settings,
         stage=stage,
         steps=steps,
-        threads=threads,
+        threads=selected_threads,
+        thread_allocation=allocation_threads,
+        thread_scan=thread_scan,
         integrator=type(dynamics).__name__,
         integrator_parameters=dynamics.todict(),
         fixcm=False,
@@ -136,4 +199,5 @@ if __name__ == "__main__":
         str(snakemake.log[0]),
         snakemake.params.stage,
         snakemake.threads,
+        snakemake.params.benchmark_report,
     )

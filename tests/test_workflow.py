@@ -101,6 +101,11 @@ def test_simulation_and_analysis(results, model, ensemble):
         )
         metadata = json.loads((directory / "metadata.json").read_text())
         assert metadata["steps"] == 4 and metadata["threads"] == 1
+        assert metadata["thread_allocation"] == 1
+        assert (
+            f"selected_threads: {metadata['threads']}"
+            in (results / "thread_benchmark" / f"{sample}.txt").read_text()
+        )
         resolved = json.loads((directory / "settings.json").read_text())
         effective = resolved["effective_scme_parameters"]
         assert effective["potential"]["dms"] == (model == "flexible")
