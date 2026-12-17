@@ -50,6 +50,25 @@ def _write_thread_scan(path, allocation_threads, selected_threads, timings):
     path.write_text("\n".join(lines) + "\n")
 
 
+def _run_thread_scan(
+    atoms, settings, allocation_threads, make_calculator, benchmark_report
+):
+    selected_threads, timings = _quick_thread_scan(
+        atoms, settings, allocation_threads, make_calculator
+    )
+    _write_thread_scan(
+        benchmark_report, allocation_threads, selected_threads, timings
+    )
+    return {
+        "allocation_threads": allocation_threads,
+        "selected_threads": selected_threads,
+        "seconds_per_force": {
+            str(threads): seconds for threads, seconds in timings
+        },
+        "report": str(benchmark_report),
+    }
+
+
 def main(
     input_state,
     settings_file,
@@ -69,23 +88,12 @@ def main(
     ensemble = Ensemble(settings["ensemble"])
     atoms = read(input_state)
     rigid = model is Model.RIGID
-    selected_threads = allocation_threads
-    thread_scan = None
-    if stage == "production":
-        selected_threads, timings = _quick_thread_scan(
-            atoms, settings, allocation_threads, make_calculator
-        )
-        _write_thread_scan(
-            benchmark_report, allocation_threads, selected_threads, timings
-        )
-        thread_scan = {
-            "allocation_threads": allocation_threads,
-            "selected_threads": selected_threads,
-            "seconds_per_force": {
-                str(threads): seconds for threads, seconds in timings
-            },
-            "report": str(benchmark_report),
-        }
+
+    thread_scan = _run_thread_scan(
+        atoms, settings, allocation_threads, make_calculator, benchmark_report
+    )
+    selected_threads = thread_scan["selected_threads"]
+
     pyscme.set_num_threads(selected_threads)
     make_calculator(atoms, settings)
     Path(outputs["state"]).parent.mkdir(parents=True, exist_ok=True)
