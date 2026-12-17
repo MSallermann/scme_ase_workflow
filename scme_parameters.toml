@@ -1,39 +1,49 @@
-# SCME atomic units: Bohr, Hartree, and the corresponding derived units.
+# SCME atomic units: lengths in Bohr, energies in Hartree, and derived units.
 # model/ensemble and MD controls live in config.yml or samples.json.
 
 [potential]
 # Optional overrides: dms, qms, verlet_skin_depth, reference multipoles,
 # reference polarizabilities, and prescribed external fields.
 # DMS/QMS default to true for flexible (SCME/f), false for rigid.
+# dms, qms: boolean flags.
+# verlet_skin_depth: dimensionless fraction of the neighbor-list cutoff.
+# Reference moments use e*Bohr^rank:
+#   dipole [e*Bohr], quadrupole [e*Bohr^2], octupole [e*Bohr^3],
+#   hexadecapole [e*Bohr^4].
+# Reference polarizabilities use e^2*Bohr^rank/Hartree:
+#   dip-dip [e^2*Bohr^2/Hartree], dip-quad [e^2*Bohr^3/Hartree],
+#   quad-quad [e^2*Bohr^4/Hartree].
+# External electric-field derivatives of rank n use Hartree/(e*Bohr^(n+1)).
 
 [dispersion]
-td = 3.9978279903677074
-rc = 15.117809006695426
-C6_OO = 46.443
-C8_OO = 1141.7
-C10_OO = 33441.0
+td = 3.9978279903677074 # inverse damping length [1/Bohr]
+rc = 15.117809006695426 # long-range cutoff [Bohr]
+C6_OO = 46.443 # dispersion coefficient [Hartree*Bohr^6]
+C8_OO = 1141.7 # dispersion coefficient [Hartree*Bohr^8]
+C10_OO = 33441.0 # dispersion coefficient [Hartree*Bohr^10]
 
 [repulsion]
-Ar_OO = 299.49338092158087
-Br_OO = -0.5515
-Cr_OO = -1.8359803320512469
-r_Br = 1.8897261258369282
-rc = 14.172945943776963
+Ar_OO = 299.49338092158087 # energy scale [Hartree]
+Br_OO = -0.5515 # power-law exponent [dimensionless]
+Cr_OO = -1.8359803320512469 # exponential inverse length [1/Bohr]
+r_Br = 1.8897261258369282 # power-law length scale [Bohr]
+rc = 14.172945943776963 # long-range cutoff [Bohr]
 
 [electrostatic]
-scf_convcrit = 1e-08
-NC = [1, 1, 1]
-te = 2.0872025059868875
-max_iter_scf = 500
-rc = 17.007535132532354
-scf_policy = "strict"
-backend = "cutoff" # "particle_mesh" selects PME
-ewald_alpha = 0.3
-ewald_reciprocal_cutoff = 2.5
-pme_grid = [32, 32, 32]
-external_permittivity = inf # tin foil
+scf_convcrit = 1e-08 # SCF convergence criterion [dimensionless]
+NC = [1, 1, 1] # periodic-image counts [dimensionless]
+te = 2.0872025059868875 # Stone damping length [Bohr]
+max_iter_scf = 500 # maximum SCF iterations [count]
+rc = 17.007535132532354 # reference real-space cutoff [Bohr]
+scf_policy = "strict" # convergence-failure policy [enum]
+backend = "cutoff" # electrostatic backend [enum]; "particle_mesh" selects PME
+ewald_alpha = 0.3 # Ewald splitting parameter [1/Bohr]
+ewald_reciprocal_cutoff = 2.5 # PME reciprocal-space cutoff [1/Bohr]
+pme_grid = [32, 32, 32] # PME grid dimensions [grid points]
+external_permittivity = inf # relative exterior permittivity [dimensionless]; inf = tin foil
 # With a current pyscme build:
-# pme_higher_multipoles = true
-# pme_interpolation_order = 8
-# rc_rank_scale = 1.0
-# rc_dip_quad = 0.0 # zero inherits rc/rank scaling; other rank pairs analogous
+# pme_higher_multipoles = true # include higher multipoles in PME [boolean]
+# pme_interpolation_order = 8 # PME interpolation order [dimensionless]
+# rc_rank_scale = 1.0 # per-rank cutoff scaling factor [dimensionless]
+# Pair-specific rc_* overrides are cutoffs [Bohr]; zero inherits rc/rank scaling.
+# rc_dip_quad = 0.0
