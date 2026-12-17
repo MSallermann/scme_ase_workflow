@@ -1,5 +1,6 @@
 """Run one equilibration or production stage, retaining cell and momenta."""
 
+import gc
 import json
 from pathlib import Path
 from time import perf_counter
@@ -16,7 +17,7 @@ from ase_extras.property_writer import PropertyWriter
 
 
 def _quick_thread_scan(atoms, settings, allocation_threads, make_calculator):
-    """Time one force evaluation per thread count and return the fastest one."""
+    """Time one warmed force evaluation per thread count and return the fastest one."""
     if allocation_threads < 1:
         raise ValueError("The thread allocation must be positive")
 
@@ -25,13 +26,22 @@ def _quick_thread_scan(atoms, settings, allocation_threads, make_calculator):
         candidate = atoms.copy()
         pyscme.set_num_threads(thread_count)
         calculator = make_calculator(candidate, settings)
-        start = perf_counter()
-        calculator.calculate(
-            candidate,
-            properties=["energy", "forces"],
-            system_changes=all_changes,
-        )
-        timings.append((thread_count, perf_counter() - start))
+        try:
+            calculator.calculate(
+                candidate,
+                properties=["energy", "forces"],
+                system_changes=all_changes,
+            )
+            start = perf_counter()
+            calculator.calculate(
+                candidate,
+                properties=["energy", "forces"],
+                system_changes=all_changes,
+            )
+            timings.append((thread_count, perf_counter() - start))
+        finally:
+            del calculator, candidate
+            gc.collect()
 
     selected_threads, _ = min(timings, key=lambda row: (row[1], row[0]))
     return selected_threads, timings
