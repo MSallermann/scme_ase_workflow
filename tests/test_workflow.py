@@ -25,6 +25,7 @@ def results(tmp_path_factory):
         results_folder="results",
         threads=1,
         timestep_fs=0.5,
+        barostat_interval=2,
         equilibration_ps=0.002,
         production_ps=0.002,
         sample_interval=1,
@@ -122,6 +123,8 @@ def test_simulation_and_analysis(results, model, ensemble):
         assert resolved["scme_parameter_source"]["text"]
         assert effective["implementation"]["extension_sha256"]
         assert metadata["effective_scme_parameters"] == effective
+        if ensemble == "NPT":
+            assert metadata["integrator_parameters"]["barostat_interval"] == 2
         initial = final
     summary = json.loads((results / "analysis" / sample / "summary.json").read_text())
     assert summary["n_samples"] == 4 and summary["n_blocks"] == 2

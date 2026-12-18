@@ -11,7 +11,6 @@ from ase import units
 from ase.calculators.calculator import all_changes
 from ase.io import read, write, Trajectory
 from ase.md.langevin import Langevin
-from ase.md.nptberendsen import NPTBerendsen
 from ase.md.verlet import VelocityVerlet
 from ase_extras.property_writer import PropertyWriter
 
@@ -91,7 +90,13 @@ def main(
     from simulation_types import Model, Ensemble
     from scme_settings import json_dumps, snapshot
     import ase
-    from water_md import MolecularNPTBerendsen, density, make_calculator, pressure
+    from water_md import (
+        IntervalNPTBerendsen,
+        MolecularNPTBerendsen,
+        density,
+        make_calculator,
+        pressure,
+    )
 
     settings = json.loads(Path(settings_file).read_text())
     model = Model(settings["model"])
@@ -121,13 +126,14 @@ def main(
             **common,
         )
     elif ensemble is Ensemble.NPT:
-        integrator = MolecularNPTBerendsen if rigid else NPTBerendsen
+        integrator = MolecularNPTBerendsen if rigid else IntervalNPTBerendsen
         dynamics = integrator(
             atoms,
             temperature_K=settings["temperature_K"],
             pressure_au=settings["pressure_bar"] * 1e5 * units.Pascal,
             taut=settings["thermostat_time_fs"] * units.fs,
             taup=settings["barostat_time_fs"] * units.fs,
+            barostat_interval=settings.get("barostat_interval", 1),
             compressibility_au=settings["compressibility_per_bar"]
             / (1e5 * units.Pascal),
             fixcm=False,

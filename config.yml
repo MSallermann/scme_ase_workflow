@@ -26,6 +26,7 @@ production_ps: 1000.0
 # barostat_time_fs. These values are passed to the ASE dynamics objects.
 thermostat_time_fs: 100.0
 barostat_time_fs: 1000.0
+barostat_interval: 1
 # Isothermal compressibility used by the Berendsen NPT barostat, in 1/bar.
 compressibility_per_bar: 4.6e-5
 # Logging/output cadence in integration steps. block_size is in logged samples

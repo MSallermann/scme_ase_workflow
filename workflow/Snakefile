@@ -22,6 +22,7 @@ class MyConfig:
     production_ps: float = 1000.0
     thermostat_time_fs: float = 100.0
     barostat_time_fs: float = 1000.0
+    barostat_interval: int = 1
     compressibility_per_bar: float = 4.6e-5
     sample_interval: int = 100
     trajectory_interval: int = 1000
@@ -45,6 +46,7 @@ class Sample:
     ensemble: Ensemble | None = None
     temperature_K: float | None = None
     pressure_bar: float | None = None
+    barostat_interval: int | None = None
     seed: int | None = None
     box_lengths: list[float] | None = None
     box_scale: float | None = None

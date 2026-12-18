@@ -21,6 +21,7 @@ equilibration_ps: 100.0
 production_ps: 1000.0
 thermostat_time_fs: 100.0
 barostat_time_fs: 1000.0
+barostat_interval: 1
 compressibility_per_bar: 4.6e-5
 
 # Keep enough samples for density analysis without writing every integration

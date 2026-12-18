@@ -233,6 +233,27 @@ sampling; NVT uses Langevin. The rigid model disables DMS/QMS with packaged fixe
 moments/polarizabilities; it is not a separately validated original rigid-SCME
 parameter set.
 
+### Less frequent NPT cell updates
+
+`barostat_interval` is the number of MD steps between Berendsen cell updates
+(global setting or per-sample override; default `1` preserves the old behavior).
+For example, set `barostat_interval: 20` to hold the cell fixed for 20 steps,
+average their instantaneous total pressures, and couple once using `20 * dt`.
+Atomic integration and thermostat coupling still run every step. Rigid water
+scales molecular centers, not bonds. The pressure includes the kinetic term.
+
+This amortizes PME geometry/operator rebuilding and avoids the extra force
+evaluation caused by scaling the cell each step. It does **not** skip virials.
+The accumulator survives successive `run()` calls on the same integrator but
+resets at a new stage/restart; a trailing partial block does not scale the cell.
+The interval is recorded in stage integrator metadata.
+
+At `timestep_fs: 0.5`, 20 steps is 10 fs, compared with the default 1000 fs
+barostat time. Start with intervals 1, 5, and 20 and compare equilibrated density,
+pressure, and stability before using the larger interval for production.
+Block averaging changes the discrete weak-coupling algorithm; it does not turn
+Berendsen into an exact NPT sampler. Defaults therefore remain at one step.
+
 ## Check the workflow
 
 With the dependencies above, `pyscme`, Packmol, and pytest installed:

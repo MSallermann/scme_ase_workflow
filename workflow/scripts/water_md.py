@@ -87,23 +87,59 @@ def pressure(atoms, rigid):
     return -np.trace(stress(atoms, rigid)) / (3 * 1e5 * units.Pascal)
 
 
-class MolecularNPTBerendsen(NPTBerendsen):
-    """Berendsen coupling of rigid molecular centers, with RATTLE integration."""
+class IntervalNPTBerendsen(NPTBerendsen):
+    """Average pressure over fixed time blocks before Berendsen coupling.
+
+    The coupling timestep is the block duration; thermostat and atomic motion
+    retain the MD timestep. This remains a weak-coupling, not exact-NPT, method.
+    """
+
+    molecular = False
+
+    def __init__(self, *args, barostat_interval=1, **kwargs):
+        if not isinstance(barostat_interval, int) or barostat_interval < 1:
+            raise ValueError("barostat_interval must be a positive integer")
+        self.barostat_interval = barostat_interval
+        self._pressure_sum = 0.0
+        self._pressure_samples = 0
+        super().__init__(*args, **kwargs)
+
+    def todict(self):
+        result = super().todict()
+        result["barostat_interval"] = self.barostat_interval
+        return result
 
     def scale_positions_and_cell(self):
-        old_pressure = -np.trace(stress(self.atoms, True)) / 3
-        scale = 1 - self.dt / self.taup * self.compressibility / 3 * (
-            self.pressure - old_pressure
+        self._pressure_sum -= np.trace(stress(self.atoms, self.molecular)) / 3
+        self._pressure_samples += 1
+        if self._pressure_samples < self.barostat_interval:
+            return
+        mean_pressure = self._pressure_sum / self._pressure_samples
+        scale = (
+            1
+            - self.barostat_interval
+            * self.dt
+            / self.taup
+            * self.compressibility
+            / 3
+            * (self.pressure - mean_pressure)
         )
-        positions = whole_molecules(self.atoms)
-        masses = self.atoms.get_masses().reshape(-1, 3)
-        centers = (
-            np.einsum("ma,mai->mi", masses, positions) / masses.sum(axis=1)[:, None]
-        )
-        positions += ((scale - 1) * centers)[:, None, :]
-        self.atoms.set_cell(scale * self.atoms.cell, scale_atoms=False)
-        # A rigid translation needs no constraint projection against the old cell.
-        self.atoms.set_positions(positions.reshape(-1, 3), apply_constraint=False)
+        if not np.isfinite(scale) or scale <= 0:
+            raise ValueError(
+                "Invalid Berendsen cell scale; reduce the coupling interval"
+            )
+        if self.molecular:
+            scale_molecular_box(self.atoms, scale)
+        else:
+            self.atoms.set_cell(scale * self.atoms.cell, scale_atoms=True)
+        self._pressure_sum = 0.0
+        self._pressure_samples = 0
+
+
+class MolecularNPTBerendsen(IntervalNPTBerendsen):
+    """Berendsen coupling of rigid molecular centers, with RATTLE integration."""
+
+    molecular = True
 
     def step(self, forces=None):
         self.scale_velocities()
